@@ -1,0 +1,5 @@
+{
+  "name": "Open Hegai - Unified Model Router",
+  "description": "A high-performance dashboard for managing AI model routing, API keys, usage analytics, and model deployment, inspired by OpenRouter.",
+  "requestFramePermissions": []
+}

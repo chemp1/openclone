@@ -1,0 +1,82 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                 String     @id @default(uuid())
+  email              String     @unique
+  password           String
+  name               String?
+  role               String     @default("user")
+  status             String     @default("active")
+  telegramChatId     String?
+  spendingLimitCents BigInt?
+  apiKeys            ApiKey[]
+  balance            Balance?
+  usageLogs          UsageLog[]
+  transactions       Transaction[]
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+}
+
+model ApiKey {
+  id           String      @id @default(uuid())
+  userId       String
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  keyHash      String      @unique
+  keyPrefix    String
+  fullKey      String?
+  name         String
+  enabled      Boolean     @default(true)
+  rateLimitRpm Int         @default(100)
+  lastUsedAt   DateTime?
+  usageLogs    UsageLog[]
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+}
+
+model Balance {
+  userId       String   @id
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  balanceCents BigInt   @default(0)
+  updatedAt    DateTime @updatedAt
+}
+
+model UsageLog {
+  id               String   @id @default(uuid())
+  userId           String
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  apiKeyId         String
+  apiKey           ApiKey   @relation(fields: [apiKeyId], references: [id], onDelete: Cascade)
+  model            String
+  promptTokens     Int
+  completionTokens Int
+  totalTokens      Int
+  costCents        Int
+  latencyMs        Int?
+  statusCode       Int
+  success          Boolean
+  error            String?
+  createdAt        DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([apiKeyId, createdAt])
+}
+
+model Transaction {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type        String   // 'topup' or 'deduction'
+  amountCents Int
+  description String?
+  createdBy   String?  // Admin user ID who created this transaction
+  createdAt   DateTime @default(now())
+
+  @@index([userId, createdAt])
+}

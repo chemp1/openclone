@@ -1,0 +1,114 @@
+
+import React, { useMemo } from 'react';
+import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { MOCK_USAGE } from '../constants';
+
+const StatCard: React.FC<{ label: string; value: string; growth: string; color: string }> = ({ label, value, growth, color }) => (
+  <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-indigo-500/30 transition-all shadow-sm group">
+    <p className="text-slate-500 dark:text-slate-500 text-[10px] font-bold uppercase tracking-widest">{label}</p>
+    <div className="flex items-end justify-between mt-3">
+      <h3 className={`text-2xl font-bold ${color}`}>{value}</h3>
+      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${growth.startsWith('+') ? 'bg-green-500/10 text-green-600 dark:text-green-500 border-green-200 dark:border-green-500/20' : 'bg-red-500/10 text-red-600 dark:text-red-500 border-red-200 dark:border-red-500/20'}`}>
+        {growth}
+      </span>
+    </div>
+  </div>
+);
+
+interface DashboardProps {
+  theme: 'light' | 'dark';
+}
+
+const Dashboard: React.FC<DashboardProps> = ({ theme }) => {
+  const stats = useMemo(() => [
+    { label: 'Total Requests', value: '4.2M', growth: '+12.5%', color: 'text-blue-600 dark:text-blue-400' },
+    { label: 'Avg Latency', value: '342ms', growth: '-4.2%', color: 'text-green-600 dark:text-green-400' },
+    { label: 'Est. Spend', value: '$1,248', growth: '+2.1%', color: 'text-purple-600 dark:text-purple-400' },
+    { label: 'Total Tokens', value: '182.4M', growth: '+18.7%', color: 'text-amber-600 dark:text-amber-400' },
+  ], []);
+
+  const chartColors = theme === 'dark' ? {
+    grid: '#1e293b',
+    text: '#475569',
+    tooltipBg: '#0f172a',
+    tooltipBorder: '#1e293b'
+  } : {
+    grid: '#e2e8f0',
+    text: '#94a3b8',
+    tooltipBg: '#ffffff',
+    tooltipBorder: '#e2e8f0'
+  };
+
+  return (
+    <div className="p-6 lg:p-8 space-y-8 animate-in fade-in duration-500">
+      <header className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-50">Analytics</h1>
+          <p className="text-slate-500 dark:text-slate-400 mt-1 text-sm">Real-time performance metrics.</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <button className="px-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition shadow-sm">History</button>
+          <button className="px-4 py-2 bg-indigo-600 rounded-xl text-xs font-bold text-white hover:bg-indigo-500 transition shadow-lg shadow-indigo-600/20">Download Data</button>
+        </div>
+      </header>
+
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {stats.map((stat, i) => <StatCard key={i} {...stat} />)}
+      </section>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm">
+          <div className="flex justify-between items-center mb-8">
+            <h2 className="text-sm font-bold uppercase tracking-widest text-slate-400">Throughput</h2>
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 bg-indigo-500 rounded-full animate-pulse"></span>
+              <span className="text-[10px] text-slate-400 font-bold uppercase tracking-tighter">Live Feed</span>
+            </div>
+          </div>
+          <div className="h-[300px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={MOCK_USAGE}>
+                <defs>
+                  <linearGradient id="usageGradient" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#6366f1" stopOpacity={0.3}/>
+                    <stop offset="95%" stopColor="#6366f1" stopOpacity={0}/>
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke={chartColors.grid} vertical={false} />
+                <XAxis dataKey="date" stroke={chartColors.text} fontSize={10} tickLine={false} axisLine={false} tickFormatter={v => v.split('-')[2]} />
+                <YAxis stroke={chartColors.text} fontSize={10} tickLine={false} axisLine={false} tickFormatter={v => `${v/1000}k`} />
+                <Tooltip 
+                  contentStyle={{ backgroundColor: chartColors.tooltipBg, border: `1px solid ${chartColors.tooltipBorder}`, borderRadius: '12px', color: theme === 'dark' ? '#f8fafc' : '#0f172a' }}
+                />
+                <Area type="monotone" dataKey="tokens" stroke="#6366f1" fill="url(#usageGradient)" strokeWidth={3} />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm">
+          <h2 className="text-sm font-bold uppercase tracking-widest text-slate-400 mb-8">Provider Split</h2>
+          <div className="space-y-6">
+            {[
+              { name: 'OpenAI', value: 45, color: 'bg-indigo-500' },
+              { name: 'Anthropic', value: 30, color: 'bg-purple-500' },
+              { name: 'Meta', value: 25, color: 'bg-blue-500' },
+            ].map((p, i) => (
+              <div key={i} className="space-y-2">
+                <div className="flex justify-between text-xs font-bold">
+                  <span className="text-slate-600 dark:text-slate-300">{p.name}</span>
+                  <span className="text-indigo-600 dark:text-indigo-400">{p.value}%</span>
+                </div>
+                <div className="h-2 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                  <div className={`${p.color} h-full rounded-full transition-all duration-1000`} style={{ width: `${p.value}%` }} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default Dashboard;
