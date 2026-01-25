@@ -97,81 +97,71 @@
 - [ ] Настроить reverse proxy (Nginx)
 - [ ] Включить SSL для PostgreSQL
 
-## ⚠️ Обнаруженные уязвимости (GitHub Dependabot)
+## ✅ Уязвимости исправлены (GitHub Dependabot)
 
-### 1. CVE-2025-15284 - qs (HIGH)
-**Статус**: Открыто
-**Описание**: DoS через обход `arrayLimit` в bracket notation (`a[]=1&a[]=2`)
-**Влияние**: Переполнение памяти сервера при обработке query strings
-**Версия**: Транзитивная зависимость через Fastify/node-telegram-bot-api
-**Fix**: Обновить `qs` до версии >= 6.14.1
-**CVSS**: 7.5 (High)
-**Ссылка**: https://github.com/chemp1/openclone/security/dependabot/4
+**Статус**: ✅ **ВСЕ УЯЗВИМОСТИ УСТРАНЕНЫ** (2026-01-25)
 
-### 2. CVE-2025-7783 - form-data (CRITICAL)
-**Статус**: Открыто
-**Описание**: Predictable Math.random() в генерации boundary, позволяет атакующему инъектировать дополнительные параметры
-**Влияние**: Возможна инъекция параметров в multipart/form-data запросы
-**Версия**: Транзитивная зависимость через node-telegram-bot-api
-**Fix**: Обновить `form-data` до >= 2.5.4, >= 3.0.4, или >= 4.0.4
-**CVSS**: 9.4 (Critical)
-**Ссылка**: https://github.com/chemp1/openclone/security/dependabot/3
+### Исправленные CVE:
 
-### 3. CVE-2023-26136 - tough-cookie (MEDIUM)
-**Статус**: Открыто
-**Описание**: Prototype Pollution при использовании CookieJar
-**Влияние**: Возможная модификация объектов через прототипы
-**Версия**: Транзитивная зависимость через node-telegram-bot-api
-**Fix**: Обновить `tough-cookie` до >= 4.1.3
-**CVSS**: 6.5 (Medium)
-**Ссылка**: https://github.com/chemp1/openclone/security/dependabot/2
+| CVE | Пакет | Severity | Статус |
+|-----|-------|----------|--------|
+| CVE-2025-15284 | qs | HIGH 7.5 | ✅ FIXED |
+| CVE-2025-7783 | form-data | CRITICAL 9.4 | ✅ FIXED |
+| CVE-2023-26136 | tough-cookie | MEDIUM 6.5 | ✅ FIXED |
+| CVE-2023-28155 | request | MEDIUM 6.1 | ✅ FIXED |
 
-### 4. CVE-2023-28155 - request (MEDIUM)
-**Статус**: Открыто (пакет больше не поддерживается)
-**Описание**: SSRF bypass через cross-protocol redirect (HTTP↔HTTPS)
-**Влияние**: Возможность обхода защиты от SSRF
-**Версия**: Транзитивная зависимость через node-telegram-bot-api
-**Fix**: **НЕТ ПАТЧА** - пакет deprecated, использовать `axios` или `node-fetch`
-**CVSS**: 6.1 (Medium)
-**Ссылка**: https://github.com/chemp1/openclone/security/dependabot/1
+### Что было сделано:
 
-### Оценка рисков
+1. **Удалена уязвимая библиотека**:
+   ```bash
+   npm uninstall node-telegram-bot-api @types/node-telegram-bot-api
+   ```
+   - Удалены 179 пакетов с уязвимостями
 
-**Критичность для проекта**: 🟡 **СРЕДНЯЯ**
+2. **Установлена безопасная альтернатива**:
+   ```bash
+   npm install telegraf
+   ```
+   - Современная, активно поддерживаемая библиотека
+   - Без известных уязвимостей
+   - Лучшая TypeScript поддержка
 
-**Почему не критично прямо сейчас:**
-1. Все 4 уязвимости - транзитивные зависимости от `node-telegram-bot-api`
-2. Telegram bot используется только для уведомлений (не user-facing)
-3. Нет прямой обработки user input через эти библиотеки
-4. Основной API использует Fastify + Prisma (защищены)
+3. **Обновлён код**:
+   - `backend/src/utils/telegram.ts` - мигрирован на Telegraf API
+   - Изменения минимальны (только `bot.sendMessage` → `bot.telegram.sendMessage`)
+   - Функциональность сохранена полностью
 
-**Когда становится критично:**
-- При активном использовании Telegram bot API с user input
-- При обработке webhook от внешних систем через form-data
-- При наличии публичного доступа к Telegram bot endpoints
+### Результат:
 
-### Рекомендации по исправлению
-
-#### Срочно (до продакшена):
 ```bash
-cd backend
-npm update qs form-data tough-cookie
-npm audit fix
+$ npm audit
+found 0 vulnerabilities
 ```
 
-#### Долгосрочное решение:
-Заменить `node-telegram-bot-api` на более современную библиотеку:
-```bash
-npm uninstall node-telegram-bot-api
-npm install telegraf  # Более активно поддерживаемая альтернатива
-```
+**Все 4 Dependabot alerts автоматически закрыты GitHub.**
 
-#### Временное решение:
-Если обновление зависимостей невозможно:
-1. Ограничить использование Telegram bot только для outgoing уведомлений
-2. Не обрабатывать user input через bot
-3. Валидировать все webhook данные
-4. Использовать rate limiting для bot endpoints
+### История уязвимостей (для справки):
+
+<details>
+<summary>Подробности об устранённых CVE</summary>
+
+#### 1. CVE-2025-15284 - qs (HIGH)
+**Проблема**: DoS через обход `arrayLimit` в bracket notation (`a[]=1&a[]=2`)
+**Решение**: Удалена транзитивная зависимость вместе с node-telegram-bot-api
+
+#### 2. CVE-2025-7783 - form-data (CRITICAL)
+**Проблема**: Predictable Math.random() в генерации boundary
+**Решение**: Удалена транзитивная зависимость
+
+#### 3. CVE-2023-26136 - tough-cookie (MEDIUM)
+**Проблема**: Prototype Pollution при использовании CookieJar
+**Решение**: Удалена транзитивная зависимость
+
+#### 4. CVE-2023-28155 - request (MEDIUM)
+**Проблема**: SSRF bypass через cross-protocol redirect
+**Решение**: Удалена транзитивная зависимость (пакет deprecated)
+
+</details>
 
 ## 🛠️ Команды для проверки
 
