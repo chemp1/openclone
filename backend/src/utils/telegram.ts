@@ -1,12 +1,12 @@
-import TelegramBot from 'node-telegram-bot-api';
+import { Telegraf } from 'telegraf';
 
 const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '';
 
-let bot: TelegramBot | null = null;
+let bot: Telegraf | null = null;
 
 if (BOT_TOKEN) {
   try {
-    bot = new TelegramBot(BOT_TOKEN, { polling: false });
+    bot = new Telegraf(BOT_TOKEN);
   } catch (err) {
     console.error('Failed to initialize Telegram bot:', err);
   }
@@ -19,7 +19,7 @@ export async function sendTelegramMessage(chatId: string, message: string): Prom
   }
 
   try {
-    await bot.sendMessage(chatId, message, { parse_mode: 'Markdown' });
+    await bot.telegram.sendMessage(chatId, message, { parse_mode: 'Markdown' });
     return true;
   } catch (err) {
     console.error('Failed to send Telegram message:', err);

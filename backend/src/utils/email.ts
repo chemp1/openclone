@@ -9,7 +9,7 @@ const SMTP_FROM = process.env.SMTP_FROM || 'noreply@open.hegai.net';
 let transporter: nodemailer.Transporter | null = null;
 
 if (SMTP_USER && SMTP_PASS) {
-  transporter = nodemailer.createTransporter({
+  transporter = nodemailer.createTransport({
     host: SMTP_HOST,
     port: SMTP_PORT,
     secure: SMTP_PORT === 465,

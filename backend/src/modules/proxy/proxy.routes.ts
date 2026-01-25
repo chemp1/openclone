@@ -161,7 +161,7 @@ export const proxyRoutes: FastifyPluginAsync = async (fastify) => {
         throw new Error(`Azure API error: ${azureResponse.status} ${errorText}`);
       }
 
-      const data = await azureResponse.json();
+      const data = await azureResponse.json() as any;
       const latencyMs = Date.now() - startTime;
 
       // Get completion tokens from response

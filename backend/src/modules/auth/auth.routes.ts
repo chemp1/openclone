@@ -60,7 +60,7 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
     } catch (error: any) {
       fastify.log.error('Register error:', error);
       if (error instanceof z.ZodError) {
-        return reply.code(400).send({ error: error.errors });
+        return reply.code(400).send({ error: error.issues });
       }
       return reply.code(500).send({ error: 'Internal server error', details: error.message });
     }
@@ -102,7 +102,7 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
     } catch (error: any) {
       fastify.log.error('Login error:', error);
       if (error instanceof z.ZodError) {
-        return reply.code(400).send({ error: error.errors });
+        return reply.code(400).send({ error: error.issues });
       }
       return reply.code(500).send({ error: 'Internal server error', details: error.message });
     }
