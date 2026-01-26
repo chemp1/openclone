@@ -76,7 +76,7 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.get('/users/:id/stats', { preHandler: requireAdmin }, async (request, reply) => {
     const { id } = request.params as { id: string };
 
-    const [user, logs, balance] = await Promise.all([
+    const [user, logs, balance, totalSpent, activeKeysCount, modelStats] = await Promise.all([
       prisma.user.findUnique({
         where: { id },
         include: { _count: { select: { apiKeys: true } } },
@@ -87,11 +87,31 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
         take: 100,
       }),
       prisma.balance.findUnique({ where: { userId: id } }),
+      // Calculate total spent
+      prisma.usageLog.aggregate({
+        where: { userId: id },
+        _sum: { costCents: true },
+      }),
+      // Count active API keys
+      prisma.apiKey.count({
+        where: { userId: id, enabled: true },
+      }),
+      // Get model usage breakdown
+      prisma.usageLog.groupBy({
+        by: ['model'],
+        where: { userId: id },
+        _count: { id: true },
+        orderBy: { _count: { id: 'desc' } },
+        take: 10,
+      }),
     ]);
 
     if (!user) {
       return reply.code(404).send({ error: 'User not found' });
     }
+
+    // Calculate total requests for percentage
+    const totalRequests = modelStats.reduce((sum, m) => sum + m._count.id, 0);
 
     return {
       user: {
@@ -106,6 +126,13 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
       },
       logs,
       balance: balance?.balanceCents ? Number(balance.balanceCents) : 0,
+      totalSpentCents: totalSpent._sum.costCents ? Number(totalSpent._sum.costCents) : 0,
+      activeKeysCount,
+      modelStats: modelStats.map(m => ({
+        model: m.model,
+        requests: m._count.id,
+        percentage: totalRequests > 0 ? Math.round((m._count.id / totalRequests) * 100) : 0,
+      })),
     };
   });
 
@@ -217,5 +244,71 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
     });
 
     return { transactions };
+  });
+
+  // Get all usage logs (admin overview)
+  fastify.get('/usage-logs', { preHandler: requireAdmin }, async (request) => {
+    const query = request.query as any;
+    const page = parseInt(query.page) || 1;
+    const limit = parseInt(query.limit) || 50;
+    const skip = (page - 1) * limit;
+
+    const userId = query.userId as string | undefined;
+    const model = query.model as string | undefined;
+
+    // Build where clause
+    const where: any = {};
+    if (userId) where.userId = userId;
+    if (model) where.model = model;
+
+    // Get logs with pagination
+    const [logs, total] = await Promise.all([
+      prisma.usageLog.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        skip,
+        take: limit,
+        include: {
+          user: {
+            select: {
+              email: true,
+              name: true,
+            },
+          },
+        },
+      }),
+      prisma.usageLog.count({ where }),
+    ]);
+
+    // Calculate overall statistics
+    const stats = await prisma.usageLog.aggregate({
+      where,
+      _sum: {
+        costCents: true,
+        promptTokens: true,
+        completionTokens: true,
+        totalTokens: true,
+      },
+      _count: {
+        id: true,
+      },
+    });
+
+    return {
+      logs,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+      stats: {
+        totalCost: stats._sum.costCents || 0,
+        totalRequests: stats._count.id || 0,
+        totalInputTokens: stats._sum.promptTokens || 0,
+        totalOutputTokens: stats._sum.completionTokens || 0,
+        totalTokens: stats._sum.totalTokens || 0,
+      },
+    };
   });
 };

@@ -35,7 +35,7 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
         data: {
           email: body.email,
           password: hashedPw,
-          name: body.name,
+          name: body.name || body.email.split('@')[0],
           balance: {
             create: {
               balanceCents: 0,
@@ -84,6 +84,11 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
       const valid = await verifyPassword(body.password, user.password);
       if (!valid) {
         return reply.code(401).send({ error: 'Invalid credentials' });
+      }
+
+      // Check if user is suspended
+      if (user.status === 'suspended') {
+        return reply.code(403).send({ error: 'Account suspended. Please contact support.' });
       }
 
       // Generate token

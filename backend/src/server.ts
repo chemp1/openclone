@@ -11,6 +11,7 @@ import { keysRoutes } from './modules/keys/keys.routes.js';
 import { proxyRoutes } from './modules/proxy/proxy.routes.js';
 import { analyticsRoutes } from './modules/analytics/analytics.routes.js';
 import { adminRoutes } from './modules/admin/admin.routes.js';
+import { usageRoutes } from './modules/usage/usage.routes.js';
 
 const fastify = Fastify({
   logger: true,
@@ -41,6 +42,7 @@ await fastify.register(authRoutes, { prefix: '/api/auth' });
 await fastify.register(keysRoutes, { prefix: '/api/keys' });
 await fastify.register(analyticsRoutes, { prefix: '/api/analytics' });
 await fastify.register(adminRoutes, { prefix: '/api/admin' });
+await fastify.register(usageRoutes, { prefix: '/api/usage' });
 await fastify.register(proxyRoutes, { prefix: '/v1' });
 
 // Start server

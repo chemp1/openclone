@@ -170,4 +170,53 @@ export const analyticsRoutes: FastifyPluginAsync = async (fastify) => {
 
     return { modelBreakdown };
   });
+
+  // Get breakdown by provider
+  fastify.get('/by-provider', async (request) => {
+    const { userId } = request.user as any;
+
+    const logs = await prisma.usageLog.findMany({
+      where: { userId, success: true },
+      select: { model: true },
+    });
+
+    // Map models to providers
+    const providerMap: Record<string, string> = {
+      'gpt-4o': 'OpenAI',
+      'gpt-4o-mini': 'OpenAI',
+      'gpt-4.1': 'OpenAI',
+      'gpt-4.1-mini': 'OpenAI',
+      'gpt-5': 'OpenAI',
+      'gpt-5-chat': 'OpenAI',
+      'gpt-5-mini': 'OpenAI',
+      'gpt-5.1': 'OpenAI',
+      'claude-haiku-4-5': 'Anthropic',
+      'claude-sonnet-4-5': 'Anthropic',
+      'claude-opus-4-1': 'Anthropic',
+      'grok-3-mini': 'xAI',
+      'grok-4-fast-reasoning': 'xAI',
+      'whisper': 'OpenAI',
+    };
+
+    // Group by provider
+    const byProvider: Record<string, number> = {};
+    let totalRequests = 0;
+
+    logs.forEach(log => {
+      const provider = providerMap[log.model] || 'Other';
+      byProvider[provider] = (byProvider[provider] || 0) + 1;
+      totalRequests++;
+    });
+
+    // Convert to array with percentages
+    const providerBreakdown = Object.entries(byProvider)
+      .map(([provider, count]) => ({
+        provider,
+        requests: count,
+        percentage: totalRequests > 0 ? Math.round((count / totalRequests) * 100) : 0,
+      }))
+      .sort((a, b) => b.requests - a.requests);
+
+    return { providerBreakdown };
+  });
 };

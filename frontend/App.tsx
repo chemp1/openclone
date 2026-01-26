@@ -6,6 +6,7 @@ import Sidebar from './components/Sidebar';
 import Dashboard from './components/Dashboard';
 import Models from './components/Models';
 import Keys from './components/Keys';
+import Usage from './components/Usage';
 import Playground from './components/Playground';
 import Profile from './components/Profile';
 import ModelDetail from './components/ModelDetail';
@@ -103,6 +104,7 @@ const App: React.FC = () => {
             case NavigationTab.Dashboard: return <Dashboard theme={theme} />;
             case NavigationTab.Models: return <Models onViewModel={(model) => navigateTo(NavigationTab.ModelDetail, model.id)} />;
             case NavigationTab.Keys: return <Keys />;
+            case NavigationTab.Usage: return <Usage />;
             case NavigationTab.Playground: return <Playground defaultModelId={selectedModelId || undefined} />;
             case NavigationTab.Profile: return <Profile user={currentUser} onLogout={handleLogout} />;
             case NavigationTab.Admin:

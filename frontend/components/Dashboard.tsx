@@ -22,6 +22,7 @@ interface DashboardProps {
 const Dashboard: React.FC<DashboardProps> = ({ theme }) => {
   const [statsData, setStatsData] = useState<any>(null);
   const [chartData, setChartData] = useState<any[]>([]);
+  const [providerData, setProviderData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -31,12 +32,17 @@ const Dashboard: React.FC<DashboardProps> = ({ theme }) => {
   const loadData = async () => {
     try {
       setLoading(true);
-      const [statsRes, chartsRes] = await Promise.all([
+      const token = localStorage.getItem('auth_token');
+      const [statsRes, chartsRes, providersRes] = await Promise.all([
         api.getStats(),
-        api.getCharts()
+        api.getCharts(),
+        fetch(`${window.location.origin}/api/analytics/by-provider`, {
+          headers: { 'Authorization': `Bearer ${token}` },
+        }).then(res => res.json())
       ]);
       setStatsData(statsRes.stats);
       setChartData(chartsRes.chartData);
+      setProviderData(providersRes.providerBreakdown || []);
     } catch (err) {
       console.error('Failed to load dashboard data:', err);
     } finally {
@@ -72,10 +78,6 @@ const Dashboard: React.FC<DashboardProps> = ({ theme }) => {
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-50">Analytics</h1>
           <p className="text-slate-500 dark:text-slate-400 mt-1 text-sm">Real-time performance metrics.</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button className="px-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition shadow-sm">History</button>
-          <button className="px-4 py-2 bg-indigo-600 rounded-xl text-xs font-bold text-white hover:bg-indigo-500 transition shadow-lg shadow-indigo-600/20">Download Data</button>
         </div>
       </header>
 
@@ -116,21 +118,24 @@ const Dashboard: React.FC<DashboardProps> = ({ theme }) => {
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm">
           <h2 className="text-sm font-bold uppercase tracking-widest text-slate-400 mb-8">Provider Split</h2>
           <div className="space-y-6">
-            {[
-              { name: 'OpenAI', value: 45, color: 'bg-indigo-500' },
-              { name: 'Anthropic', value: 30, color: 'bg-purple-500' },
-              { name: 'Meta', value: 25, color: 'bg-blue-500' },
-            ].map((p, i) => (
-              <div key={i} className="space-y-2">
-                <div className="flex justify-between text-xs font-bold">
-                  <span className="text-slate-600 dark:text-slate-300">{p.name}</span>
-                  <span className="text-indigo-600 dark:text-indigo-400">{p.value}%</span>
-                </div>
-                <div className="h-2 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                  <div className={`${p.color} h-full rounded-full transition-all duration-1000`} style={{ width: `${p.value}%` }} />
-                </div>
-              </div>
-            ))}
+            {providerData.length > 0 ? (
+              providerData.map((p, i) => {
+                const colors = ['bg-indigo-500', 'bg-purple-500', 'bg-blue-500', 'bg-green-500'];
+                return (
+                  <div key={i} className="space-y-2">
+                    <div className="flex justify-between text-xs font-bold">
+                      <span className="text-slate-600 dark:text-slate-300">{p.provider}</span>
+                      <span className="text-indigo-600 dark:text-indigo-400">{p.percentage}%</span>
+                    </div>
+                    <div className="h-2 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                      <div className={`${colors[i % colors.length]} h-full rounded-full transition-all duration-1000`} style={{ width: `${p.percentage}%` }} />
+                    </div>
+                  </div>
+                );
+              })
+            ) : (
+              <p className="text-xs text-slate-500">No usage data yet</p>
+            )}
           </div>
         </div>
       </div>

@@ -16,7 +16,7 @@ const Profile: React.FC<ProfileProps> = ({ user, onLogout }) => {
     const fetchBalance = async () => {
       try {
         const data = await api.getBalance();
-        setBalance(data);
+        setBalance(data.balance);
       } catch (error) {
         console.error('Failed to fetch balance:', error);
       } finally {

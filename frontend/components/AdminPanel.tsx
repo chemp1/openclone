@@ -11,16 +11,10 @@ const UserStatsDetail: React.FC<{
   onChangeRole: (id: string) => void;
   onDelete: (id: string) => void;
 }> = ({ user, onBack, onToggleStatus, onChangeRole, onDelete }) => {
-  // Load user stats including balance and spending limit
-  useEffect(() => {
-    api.getUserStats(user.id).then(stats => {
-      const balanceEl = document.getElementById(`balance-${user.id}`);
-      if (balanceEl) balanceEl.textContent = `$${(stats.balance / 100).toFixed(2)}`;
-    }).catch(err => {
-      console.error('Failed to load user stats:', err);
-    });
+  const [userStats, setUserStats] = useState<any>(null);
 
-    // Load user details to get spending limit
+  // Load user stats including balance, spending limit, total spent, active keys, model preferences
+  useEffect(() => {
     fetch(`${window.location.origin}/api/admin/users/${user.id}/stats`, {
       headers: {
         'Authorization': `Bearer ${localStorage.getItem('auth_token')}`,
@@ -29,16 +23,21 @@ const UserStatsDetail: React.FC<{
     })
       .then(res => res.json())
       .then(data => {
-        if (data.user && data.user.spendingLimitCents !== undefined) {
-          const limitDisplay = document.getElementById(`limit-${user.id}`) as HTMLElement;
-          if (limitDisplay) {
-            limitDisplay.textContent = data.user.spendingLimitCents
-              ? `$${(data.user.spendingLimitCents / 100).toFixed(2)}`
-              : 'No limit';
-          }
+        setUserStats(data);
+
+        // Update balance display
+        const balanceEl = document.getElementById(`balance-${user.id}`);
+        if (balanceEl) balanceEl.textContent = `$${(data.balance / 100).toFixed(2)}`;
+
+        // Update spending limit display
+        const limitDisplay = document.getElementById(`limit-${user.id}`) as HTMLElement;
+        if (limitDisplay) {
+          limitDisplay.textContent = data.user.spendingLimitCents
+            ? `$${(data.user.spendingLimitCents / 100).toFixed(2)}`
+            : 'No limit';
         }
       })
-      .catch(err => console.error('Failed to load spending limit:', err));
+      .catch(err => console.error('Failed to load user stats:', err));
   }, [user.id]);
 
   // Mock individual user data
@@ -185,11 +184,15 @@ const UserStatsDetail: React.FC<{
               </div>
               <div className="flex justify-between items-center py-2 border-b border-slate-50 dark:border-slate-800">
                 <span className="text-xs font-bold text-slate-500">Total Spend</span>
-                <span className="text-xs font-mono font-bold text-indigo-600 dark:text-indigo-400">${(user.usageCount * 0.00001).toFixed(2)}</span>
+                <span className="text-xs font-mono font-bold text-indigo-600 dark:text-indigo-400">
+                  {userStats ? `$${(userStats.totalSpentCents / 100).toFixed(4)}` : 'Loading...'}
+                </span>
               </div>
               <div className="flex justify-between items-center py-2">
                 <span className="text-xs font-bold text-slate-500">Active Keys</span>
-                <span className="text-xs font-bold text-slate-900 dark:text-slate-200">3</span>
+                <span className="text-xs font-bold text-slate-900 dark:text-slate-200">
+                  {userStats?.activeKeysCount ?? 'Loading...'}
+                </span>
               </div>
             </div>
           </div>
@@ -247,44 +250,32 @@ const UserStatsDetail: React.FC<{
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="bg-indigo-50/50 dark:bg-indigo-600/5 border border-indigo-100 dark:border-indigo-600/20 rounded-3xl p-6">
-              <h4 className="text-[10px] font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-widest mb-4">Model Preferences</h4>
-              <div className="space-y-4">
-                {[
-                  { name: 'GPT-4o', usage: 65 },
-                  { name: 'Claude 3.5', usage: 25 },
-                  { name: 'DeepSeek', usage: 10 }
-                ].map((m, i) => (
+          <div className="bg-indigo-50/50 dark:bg-indigo-600/5 border border-indigo-100 dark:border-indigo-600/20 rounded-3xl p-6">
+            <h4 className="text-[10px] font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-widest mb-4">Model Preferences</h4>
+            <div className="space-y-4">
+              {userStats && userStats.modelStats && userStats.modelStats.length > 0 ? (
+                userStats.modelStats.slice(0, 5).map((m: any, i: number) => (
                   <div key={i} className="space-y-1.5">
                     <div className="flex justify-between text-xs font-bold">
-                      <span className="text-slate-600 dark:text-slate-300">{m.name}</span>
-                      <span className="text-indigo-600">{m.usage}%</span>
+                      <span className="text-slate-600 dark:text-slate-300">{m.model}</span>
+                      <span className="text-indigo-600">{m.percentage}%</span>
                     </div>
                     <div className="h-1.5 w-full bg-indigo-100 dark:bg-indigo-900/30 rounded-full overflow-hidden">
-                      <div className="bg-indigo-600 h-full" style={{ width: `${m.usage}%` }} />
+                      <div className="bg-indigo-600 h-full" style={{ width: `${m.percentage}%` }} />
                     </div>
                   </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 text-white relative overflow-hidden">
-              <div className="relative z-10 h-full flex flex-col justify-between">
-                <div>
-                  <h4 className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-2">Internal Note</h4>
-                  <p className="text-sm text-slate-300 leading-relaxed italic">
-                    "High-volume user, part of Enterprise Pilot program. No latency issues reported."
-                  </p>
-                </div>
-                <button className="text-xs font-bold text-indigo-400 hover:text-indigo-300 mt-4 text-left">Edit Session Notes →</button>
-              </div>
-              <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-600/10 blur-3xl -mr-16 -mt-16"></div>
+                ))
+              ) : (
+                <p className="text-xs text-slate-500">No model usage data yet</p>
+              )}
             </div>
           </div>
 
           {/* Transaction History */}
           <TransactionHistory userId={user.id} />
+
+          {/* API Usage Logs */}
+          <UsageLogs userId={user.id} />
         </div>
       </div>
     </div>
@@ -367,6 +358,217 @@ const TransactionHistory: React.FC<{ userId: string }> = ({ userId }) => {
             </div>
           ))}
         </div>
+      )}
+    </div>
+  );
+};
+
+const UsageLogs: React.FC<{ userId: string }> = ({ userId }) => {
+  const [logs, setLogs] = useState<any[]>([]);
+  const [stats, setStats] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+
+  useEffect(() => {
+    fetchLogs();
+  }, [userId, page]);
+
+  const fetchLogs = async () => {
+    setLoading(true);
+    try {
+      const token = localStorage.getItem('auth_token');
+      const response = await fetch(
+        `${window.location.origin}/api/admin/usage-logs?userId=${userId}&page=${page}&limit=50`,
+        {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+          },
+        }
+      );
+
+      if (response.ok) {
+        const data = await response.json();
+        setLogs(data.logs);
+        setStats(data.stats);
+        setTotalPages(data.pagination.totalPages);
+      }
+    } catch (error) {
+      console.error('Failed to fetch usage logs:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString);
+    return date.toLocaleString('ru-RU', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    });
+  };
+
+  const formatCost = (cents: number) => {
+    return `$${(cents / 100).toFixed(4)}`;
+  };
+
+  if (loading) {
+    return (
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 shadow-sm">
+        <h3 className="text-lg font-black text-slate-900 dark:text-white uppercase tracking-tight mb-6">API Usage Logs</h3>
+        <p className="text-sm text-slate-500">Loading...</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 shadow-sm">
+      <div className="mb-6">
+        <h3 className="text-lg font-black text-slate-900 dark:text-white uppercase tracking-tight">API Usage Logs</h3>
+        <p className="text-xs text-slate-500 font-medium mt-0.5">Request history and token usage</p>
+      </div>
+
+      {/* Stats Cards */}
+      {stats && (
+        <div className="grid grid-cols-1 md:grid-cols-5 gap-3 mb-6">
+          <div className="bg-slate-50 dark:bg-slate-800/50 p-3 rounded-xl border border-slate-100 dark:border-slate-700">
+            <div className="text-xs text-slate-600 dark:text-slate-400 mb-1">Requests</div>
+            <div className="text-xl font-bold text-slate-900 dark:text-white">
+              {stats.totalRequests}
+            </div>
+          </div>
+          <div className="bg-slate-50 dark:bg-slate-800/50 p-3 rounded-xl border border-slate-100 dark:border-slate-700">
+            <div className="text-xs text-slate-600 dark:text-slate-400 mb-1">Total Cost</div>
+            <div className="text-xl font-bold text-blue-600 dark:text-blue-400">
+              {formatCost(stats.totalCost)}
+            </div>
+          </div>
+          <div className="bg-slate-50 dark:bg-slate-800/50 p-3 rounded-xl border border-slate-100 dark:border-slate-700">
+            <div className="text-xs text-slate-600 dark:text-slate-400 mb-1">Input</div>
+            <div className="text-xl font-bold text-slate-900 dark:text-white">
+              {stats.totalInputTokens.toLocaleString()}
+            </div>
+          </div>
+          <div className="bg-slate-50 dark:bg-slate-800/50 p-3 rounded-xl border border-slate-100 dark:border-slate-700">
+            <div className="text-xs text-slate-600 dark:text-slate-400 mb-1">Output</div>
+            <div className="text-xl font-bold text-slate-900 dark:text-white">
+              {stats.totalOutputTokens.toLocaleString()}
+            </div>
+          </div>
+          <div className="bg-slate-50 dark:bg-slate-800/50 p-3 rounded-xl border border-slate-100 dark:border-slate-700">
+            <div className="text-xs text-slate-600 dark:text-slate-400 mb-1">Total Tokens</div>
+            <div className="text-xl font-bold text-slate-900 dark:text-white">
+              {stats.totalTokens.toLocaleString()}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Logs Table */}
+      {logs.length === 0 ? (
+        <p className="text-sm text-slate-400 text-center py-8">No usage logs yet</p>
+      ) : (
+        <>
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="bg-slate-50 dark:bg-slate-800">
+                <tr>
+                  <th className="px-3 py-2 text-left text-xs font-medium text-slate-600 dark:text-slate-300 uppercase">
+                    Date & Time
+                  </th>
+                  <th className="px-3 py-2 text-left text-xs font-medium text-slate-600 dark:text-slate-300 uppercase">
+                    Model
+                  </th>
+                  <th className="px-3 py-2 text-right text-xs font-medium text-slate-600 dark:text-slate-300 uppercase">
+                    Input
+                  </th>
+                  <th className="px-3 py-2 text-right text-xs font-medium text-slate-600 dark:text-slate-300 uppercase">
+                    Output
+                  </th>
+                  <th className="px-3 py-2 text-right text-xs font-medium text-slate-600 dark:text-slate-300 uppercase">
+                    Total
+                  </th>
+                  <th className="px-3 py-2 text-right text-xs font-medium text-slate-600 dark:text-slate-300 uppercase">
+                    Cost
+                  </th>
+                  <th className="px-3 py-2 text-right text-xs font-medium text-slate-600 dark:text-slate-300 uppercase">
+                    Latency
+                  </th>
+                  <th className="px-3 py-2 text-center text-xs font-medium text-slate-600 dark:text-slate-300 uppercase">
+                    Status
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-700">
+                {logs.map((log) => (
+                  <tr key={log.id} className="hover:bg-slate-50 dark:hover:bg-slate-700/50">
+                    <td className="px-3 py-2 text-xs text-slate-900 dark:text-slate-100">
+                      {formatDate(log.createdAt)}
+                    </td>
+                    <td className="px-3 py-2">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200">
+                        {log.model}
+                      </span>
+                    </td>
+                    <td className="px-3 py-2 text-xs text-right text-slate-900 dark:text-slate-100">
+                      {log.promptTokens.toLocaleString()}
+                    </td>
+                    <td className="px-3 py-2 text-xs text-right text-slate-900 dark:text-slate-100">
+                      {log.completionTokens.toLocaleString()}
+                    </td>
+                    <td className="px-3 py-2 text-xs text-right font-medium text-slate-900 dark:text-slate-100">
+                      {log.totalTokens.toLocaleString()}
+                    </td>
+                    <td className="px-3 py-2 text-xs text-right font-medium text-blue-600 dark:text-blue-400">
+                      {formatCost(log.costCents)}
+                    </td>
+                    <td className="px-3 py-2 text-xs text-right text-slate-600 dark:text-slate-400">
+                      {log.latencyMs ? `${(log.latencyMs / 1000).toFixed(2)}s` : '-'}
+                    </td>
+                    <td className="px-3 py-2 text-center">
+                      {log.success ? (
+                        <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200">
+                          ✓ {log.statusCode}
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200">
+                          ✗ {log.statusCode}
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div className="mt-4 flex items-center justify-between">
+              <button
+                onClick={() => setPage(p => Math.max(1, p - 1))}
+                disabled={page === 1}
+                className="px-3 py-1 rounded border border-slate-300 dark:border-slate-600 text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-slate-100 dark:hover:bg-slate-600"
+              >
+                Previous
+              </button>
+              <span className="text-sm text-slate-600 dark:text-slate-400">
+                Page {page} of {totalPages}
+              </span>
+              <button
+                onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                disabled={page === totalPages}
+                className="px-3 py-1 rounded border border-slate-300 dark:border-slate-600 text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-slate-100 dark:hover:bg-slate-600"
+              >
+                Next
+              </button>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

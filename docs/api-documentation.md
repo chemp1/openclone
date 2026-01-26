@@ -1,151 +1,244 @@
-# Open Hegai AI Router - API Documentation
+# Open Hegai AI Router
 
-## Базовая информация
+> **Единый OpenAI-совместимый API для GPT-5, Claude 4.5 и Grok 4**
 
 **Base URL:** `https://open.hegai.net/v1`
-**Формат:** OpenAI-совместимый API
-**Авторизация:** Bearer token (API ключ)
+**Авторизация:** Bearer Token
 
 ---
 
-## Быстрый старт
+## 🚀 Быстрый старт
 
-### 1. Python
+### 1. Получите API ключ
+
+1. Войдите на [open.hegai.net](https://open.hegai.net)
+2. Перейдите в раздел **Keys**
+3. Нажмите **Create New Key**
+4. Скопируйте ключ (показывается только один раз!)
+
+### 2. Первый запрос
 
 ```python
 from openai import OpenAI
 
 client = OpenAI(
-    api_key="YOUR_API_KEY",
+    api_key="ваш_ключ_hegai",
     base_url="https://open.hegai.net/v1"
 )
 
 response = client.chat.completions.create(
     model="gpt-5",
-    messages=[{"role": "user", "content": "Hello!"}]
+    messages=[{"role": "user", "content": "Привет!"}]
 )
 
 print(response.choices[0].message.content)
 ```
 
-### 2. Node.js
-
 ```javascript
 import OpenAI from 'openai';
 
 const client = new OpenAI({
-  apiKey: 'YOUR_API_KEY',
-  baseURL: 'https://open.hegai.net/v1',
+    apiKey: 'ваш_ключ_hegai',
+    baseURL: 'https://open.hegai.net/v1',
 });
 
 const response = await client.chat.completions.create({
-  model: 'gpt-5',
-  messages: [{ role: 'user', content: 'Hello!' }],
+    model: 'gpt-5',
+    messages: [{ role: 'user', content: 'Привет!' }],
 });
 
 console.log(response.choices[0].message.content);
 ```
 
-### 3. cURL
-
 ```bash
 curl https://open.hegai.net/v1/chat/completions \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Authorization: Bearer ваш_ключ_hegai" \
   -d '{
     "model": "gpt-5",
-    "messages": [{"role": "user", "content": "Hello!"}]
+    "messages": [{"role": "user", "content": "Привет!"}]
   }'
 ```
 
 ---
 
-## Streaming
+## 📋 Доступные модели
+
+### OpenAI GPT-5 Series
+
+| Модель | Описание | Input | Output | Когда использовать |
+|--------|----------|-------|--------|-------------------|
+| **gpt-5** | С reasoning | $0.00125/1k | $0.01/1k | Сложные задачи, математика, код |
+| **gpt-5-chat** | Без reasoning | $0.00125/1k | $0.01/1k | Быстрый диалог |
+| **gpt-5-mini** | Эффективная | $0.00025/1k | $0.002/1k | Лучшее соотношение цена/качество |
+| **gpt-5.1** | Улучшенная | $0.012/1k | $0.036/1k | Максимальная точность |
+
+### OpenAI GPT-4 Series
+
+| Модель | Описание | Input | Output | Когда использовать |
+|--------|----------|-------|--------|-------------------|
+| **gpt-4o** | Multimodal | $0.0025/1k | $0.01/1k | Работа с изображениями |
+| **gpt-4o-mini** | Самая дешёвая | $0.00015/1k | $0.0006/1k | Массовая обработка |
+| **gpt-4.1** | Улучшенная | $0.005/1k | $0.015/1k | Сбалансированное качество |
+| **gpt-4.1-mini** | Экономичная | $0.00015/1k | $0.0006/1k | High-volume задачи |
+
+### Anthropic Claude Series
+
+| Модель | Описание | Input | Output | Когда использовать |
+|--------|----------|-------|--------|-------------------|
+| **claude-sonnet-4-5** | Быстрый | $0.003/1k | $0.015/1k | Программирование, чат |
+| **claude-opus-4-1** | Мощный | $0.015/1k | $0.075/1k | Сложный reasoning |
+| **claude-haiku-4-5** | Супербыстрый | $0.0008/1k | $0.004/1k | Простые задачи |
+
+### xAI Grok Series
+
+| Модель | Описание | Input | Output | Когда использовать |
+|--------|----------|-------|--------|-------------------|
+| **grok-4-fast-reasoning** | Fast reasoning | $0.0002/1k | $0.0005/1k | Reasoning задачи |
+| **grok-3-mini** | Экономичный | $0.0003/1k | $0.0005/1k | Общие задачи |
+
+### Audio
+
+| Модель | Описание | Цена |
+|--------|----------|------|
+| **whisper** | Speech-to-text | $0.006/1k tokens |
+
+> **Совет:** Начните с `gpt-4o-mini` для тестирования — самая дешёвая модель
+
+---
+
+## 🔌 API Reference
+
+### POST /v1/chat/completions
+
+Основной эндпоинт для всех текстовых моделей.
+
+**Обязательные параметры:**
+
+| Параметр | Тип | Описание |
+|----------|-----|----------|
+| `model` | string | ID модели (см. таблицу выше) |
+| `messages` | array | Массив сообщений диалога |
+
+**Опциональные параметры:**
+
+| Параметр | Тип | Default | Описание |
+|----------|-----|---------|----------|
+| `temperature` | number (0-2) | 0.7 | Креативность ответа |
+| `max_tokens` | integer | 2048 | Макс. токенов в ответе |
+| `stream` | boolean | false | Включить streaming |
+| `top_p` | number (0-1) | 1.0 | Nucleus sampling |
+| `frequency_penalty` | number (-2 to 2) | 0 | Штраф за повторения |
+| `presence_penalty` | number (-2 to 2) | 0 | Штраф за новые темы |
+
+**Пример запроса:**
+
+```json
+{
+  "model": "gpt-5",
+  "messages": [
+    {"role": "system", "content": "You are a helpful assistant."},
+    {"role": "user", "content": "Explain quantum computing"}
+  ],
+  "temperature": 0.7,
+  "max_tokens": 2048
+}
+```
+
+**Пример ответа:**
+
+```json
+{
+  "id": "chatcmpl-abc123",
+  "object": "chat.completion",
+  "model": "gpt-5",
+  "choices": [{
+    "message": {
+      "role": "assistant",
+      "content": "Quantum computing is..."
+    },
+    "finish_reason": "stop"
+  }],
+  "usage": {
+    "prompt_tokens": 25,
+    "completion_tokens": 150,
+    "total_tokens": 175
+  }
+}
+```
+
+### GET /v1/models
+
+Получить список доступных моделей.
+
+```bash
+curl https://open.hegai.net/v1/models \
+  -H "Authorization: Bearer ваш_ключ"
+```
+
+---
+
+## 🌊 Streaming
+
+Получайте ответы в реальном времени через Server-Sent Events.
 
 ```python
 stream = client.chat.completions.create(
-    model="gpt-5",
-    messages=[{"role": "user", "content": "Расскажи историю"}],
+    model="gpt-5-chat",
+    messages=[{"role": "user", "content": "Напиши историю"}],
     stream=True
 )
 
 for chunk in stream:
     if chunk.choices[0].delta.content:
-        print(chunk.choices[0].delta.content, end='')
+        print(chunk.choices[0].delta.content, end='', flush=True)
 ```
 
----
+```javascript
+const stream = await client.chat.completions.create({
+    model: 'gpt-5-chat',
+    messages: [{ role: 'user', content: 'Напиши историю' }],
+    stream: true,
+});
 
-## Доступные модели
-
-### OpenAI
-
-| Model | Описание | Input | Output | Context |
-|-------|----------|-------|--------|---------|
-| `gpt-5` | GPT-5 с reasoning | $0.01/1k | $0.03/1k | 200k |
-| `gpt-5-chat` | GPT-5 без reasoning | $0.01/1k | $0.03/1k | 200k |
-| `gpt-5-mini` | Эффективная GPT-5 | $0.003/1k | $0.012/1k | 128k |
-| `gpt-5.1` | Улучшенная GPT-5 | $0.012/1k | $0.036/1k | 128k |
-| `gpt-4.1` | GPT-4.1 | $0.005/1k | $0.015/1k | 128k |
-| `gpt-4.1-mini` | Экономная GPT-4.1 | $0.00015/1k | $0.0006/1k | 128k |
-| `gpt-4o` | GPT-4 Omni | $0.005/1k | $0.015/1k | 128k |
-| `gpt-4o-mini` | Самая дешевая | $0.00015/1k | $0.0006/1k | 128k |
-
-### Anthropic Claude
-
-| Model | Описание | Input | Output | Context |
-|-------|----------|-------|--------|---------|
-| `claude-sonnet-4-5` | Быстрый и сбалансированный | $0.003/1k | $0.015/1k | 200k |
-| `claude-opus-4-1` | Самый мощный | $0.015/1k | $0.075/1k | 200k |
-| `claude-haiku-4-5` | Быстрый и дешевый | $0.0008/1k | $0.004/1k | 200k |
-
-### xAI Grok
-
-| Model | Описание | Input | Output | Context |
-|-------|----------|-------|--------|---------|
-| `grok-4-fast-reasoning` | Для reasoning задач | $0.005/1k | $0.02/1k | 128k |
-| `grok-3-mini` | Экономный | $0.002/1k | $0.008/1k | 128k |
-
-### Специализированные
-
-| Model | Описание | Цена | Формат |
-|-------|----------|------|--------|
-| `whisper` | Speech-to-text | $0.006/1k tokens | audio → text |
-
----
-
-## Параметры запроса
-
-```json
-{
-  "model": "gpt-5",                    // Обязательно
-  "messages": [...],                   // Обязательно
-  "temperature": 0.7,                  // 0-2, по умолчанию 0.7
-  "max_tokens": 2048,                  // Макс. токенов в ответе
-  "stream": false,                     // true для streaming
-  "top_p": 1.0,                        // Nucleus sampling
-  "frequency_penalty": 0.0,            // -2 до 2
-  "presence_penalty": 0.0,             // -2 до 2
-  "stop": ["\n", "END"]               // Стоп-последовательности
+for await (const chunk of stream) {
+    process.stdout.write(chunk.choices[0]?.delta?.content || '');
 }
 ```
 
 ---
 
-## Интеграция с фреймворками
+## 🔧 Интеграция
 
-### LangChain
+### LangChain (Python)
 
 ```python
 from langchain_openai import ChatOpenAI
 
 llm = ChatOpenAI(
     model="gpt-5",
-    openai_api_key="YOUR_API_KEY",
+    openai_api_key="ваш_ключ",
     openai_api_base="https://open.hegai.net/v1"
 )
 
-response = llm.invoke("Hello!")
+response = llm.invoke("Explain AI")
+print(response.content)
+```
+
+### LangChain (JavaScript)
+
+```javascript
+import { ChatOpenAI } from "@langchain/openai";
+
+const llm = new ChatOpenAI({
+    modelName: "gpt-5",
+    openAIApiKey: "ваш_ключ",
+    configuration: {
+        baseURL: "https://open.hegai.net/v1",
+    },
+});
+
+const response = await llm.invoke("Explain AI");
 ```
 
 ### LlamaIndex
@@ -155,115 +248,173 @@ from llama_index.llms.openai import OpenAI
 
 llm = OpenAI(
     model="gpt-5",
-    api_key="YOUR_API_KEY",
+    api_key="ваш_ключ",
     api_base="https://open.hegai.net/v1"
 )
 
-response = llm.complete("Hello!")
+response = llm.complete("Explain AI")
+print(response.text)
 ```
 
 ---
 
-## Лимиты и биллинг
+## 💰 Биллинг
 
-- **Rate limit:** 100 запросов/минуту на ключ (настраивается)
-- **Биллинг:** Post-paid (платите за использование)
-- **Мониторинг:** Dashboard на [https://open.hegai.net](https://open.hegai.net)
+### Как работает оплата
 
-### Уведомления
+> **Post-paid модель** — платите только за использованные токены
 
-Telegram уведомления при достижении лимита расходов:
-- 80% от лимита - предупреждение
-- 95% от лимита - критическое предупреждение
-- 100% от лимита - запросы блокируются
+```
+Стоимость = (Input Tokens × Input Price) + (Output Tokens × Output Price)
+```
 
-Подключить: [https://t.me/openhegaibot](https://t.me/openhegaibot)
+**Пример:**
+- Модель: `gpt-5`
+- Input: 1,000 tokens × $0.010 = **$0.01**
+- Output: 2,000 tokens × $0.030 = **$0.06**
+- **Итого: $0.07**
+
+### Мониторинг
+
+Отслеживайте расходы в [Dashboard](https://open.hegai.net):
+- 💵 Текущий баланс
+- 📊 Количество запросов
+- 🔢 Использованные токены
+- 💸 Стоимость по каждой модели
+
+### Telegram уведомления
+
+Подключите бота: [@openhegaibot](https://t.me/openhegaibot)
+
+Уведомления при:
+- ⚠️ **80%** лимита — предупреждение
+- 🚨 **95%** лимита — критическое
+- 🛑 **100%** лимита — блокировка (403)
 
 ---
 
-## Коды ошибок
+## ⚠️ Коды ошибок
 
-| Код | Описание | Решение |
-|-----|----------|---------|
-| 401 | Неверный API ключ | Проверьте ключ в Dashboard |
-| 403 | Превышен лимит расходов | Пополните баланс или увеличьте лимит |
-| 429 | Превышен rate limit | Подождите или увеличьте лимит для ключа |
-| 500 | Ошибка сервера | Попробуйте другую модель или повторите позже |
+| HTTP | Тип | Причина | Решение |
+|------|-----|---------|---------|
+| **400** | invalid_request | Неверный JSON | Проверьте формат запроса |
+| **401** | authentication | Неверный ключ | Проверьте API ключ |
+| **403** | permission | Превышен лимит | Пополните баланс |
+| **404** | not_found | Модель не найдена | Проверьте model ID |
+| **429** | rate_limit | Слишком много запросов | Подождите 30-60 сек |
+| **500** | server_error | Ошибка сервера | Повторите запрос |
+
+**Пример ошибки:**
+
+```json
+{
+  "error": {
+    "message": "Invalid API key provided",
+    "type": "authentication_error",
+    "code": 401
+  }
+}
+```
 
 ---
 
-## Поддержка
+## 🎯 Лучшие практики
 
-- **Dashboard:** [https://open.hegai.net](https://open.hegai.net)
-- **Telegram Bot:** [https://t.me/openhegaibot](https://t.me/openhegaibot)
-- **Email:** pavel@heg.ai
-
----
-
-## Примеры использования
-
-### Простой запрос
+### 1. Выбор модели
 
 ```python
+# ❌ Плохо - дорогая модель для простой задачи
 response = client.chat.completions.create(
-    model="gpt-4o-mini",  # Дешевая модель
+    model="gpt-5.1",  # $0.012/$0.036
+    messages=[{"role": "user", "content": "2+2=?"}]
+)
+
+# ✅ Хорошо - дешёвая модель
+response = client.chat.completions.create(
+    model="gpt-4o-mini",  # $0.00015/$0.0006
     messages=[{"role": "user", "content": "2+2=?"}]
 )
 ```
 
-### Сложная задача
+### 2. Обработка ошибок
 
 ```python
-response = client.chat.completions.create(
-    model="gpt-5",  # Мощная модель с reasoning
-    messages=[
-        {"role": "system", "content": "Ты эксперт по математике"},
-        {"role": "user", "content": "Объясни теорему Ферма"}
-    ],
-    temperature=0.3  # Более точные ответы
-)
-```
+from openai import OpenAI, APIError, RateLimitError
 
-### Reasoning задача
-
-```python
-response = client.chat.completions.create(
-    model="grok-4-fast-reasoning",
-    messages=[{"role": "user", "content": "Solve: x² + 5x + 6 = 0"}],
-    temperature=0.1
-)
-```
-
-### Streaming диалог
-
-```python
-messages = [{"role": "system", "content": "Ты дружелюбный ассистент"}]
-
-while True:
-    user_input = input("You: ")
-    if user_input.lower() == 'exit':
-        break
-
-    messages.append({"role": "user", "content": user_input})
-
-    stream = client.chat.completions.create(
-        model="gpt-5-chat",  # Быстрая модель без reasoning
-        messages=messages,
-        stream=True
+try:
+    response = client.chat.completions.create(
+        model="gpt-5",
+        messages=[{"role": "user", "content": "Hello"}]
     )
+except RateLimitError:
+    print("Rate limit exceeded. Wait and retry.")
+except APIError as e:
+    print(f"API error: {e.status_code} - {e.message}")
+```
 
-    print("AI: ", end='')
-    full_response = ""
-    for chunk in stream:
-        if chunk.choices[0].delta.content:
-            content = chunk.choices[0].delta.content
-            print(content, end='', flush=True)
-            full_response += content
-    print()
+### 3. Оптимизация temperature
 
-    messages.append({"role": "assistant", "content": full_response})
+```python
+# Точные ответы (математика, факты)
+response = client.chat.completions.create(
+    model="gpt-5",
+    messages=[{"role": "user", "content": "What is 2+2?"}],
+    temperature=0.1  # Детерминированный
+)
+
+# Креативные задачи (истории, идеи)
+response = client.chat.completions.create(
+    model="gpt-5-chat",
+    messages=[{"role": "user", "content": "Write a story"}],
+    temperature=0.9  # Креативный
+)
+```
+
+### 4. System prompt
+
+```python
+response = client.chat.completions.create(
+    model="gpt-5",
+    messages=[
+        {
+            "role": "system",
+            "content": "You are a Python expert. Provide concise, production-ready code."
+        },
+        {
+            "role": "user",
+            "content": "Write a function to merge two sorted lists"
+        }
+    ]
+)
 ```
 
 ---
 
-**Полная совместимость с OpenAI SDK** - просто замените `base_url`!
+## ❓ FAQ
+
+**Q: Поддерживается ли function calling?**
+A: Да, для моделей OpenAI и Claude через стандартный API.
+
+**Q: Можно использовать с официальным OpenAI SDK?**
+A: Да! Просто укажите `base_url="https://open.hegai.net/v1"`
+
+**Q: Есть ли rate limits?**
+A: Да, 100 запросов/минуту на ключ (настраивается).
+
+**Q: Поддерживается ли vision (изображения)?**
+A: Да, для `gpt-4o` через стандартный OpenAI API.
+
+**Q: Как пополнить баланс?**
+A: Напишите [pavel@heg.ai](mailto:pavel@heg.ai) или [@openhegaibot](https://t.me/openhegaibot)
+
+---
+
+## 📞 Поддержка
+
+- 🌐 **Dashboard:** [open.hegai.net](https://open.hegai.net)
+- 🤖 **Telegram:** [@openhegaibot](https://t.me/openhegaibot)
+- 📧 **Email:** [pavel@heg.ai](mailto:pavel@heg.ai)
+
+---
+
+<small>**Версия:** 1.0 | **Обновлено:** 2026-01-25</small>

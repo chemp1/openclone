@@ -238,26 +238,32 @@ const Playground: React.FC<PlaygroundProps> = ({ defaultModelId }) => {
         </div>
 
         {/* Input Dock */}
-        <div className="absolute bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-slate-50 dark:from-black via-slate-50/90 dark:via-black to-transparent transition-colors">
-          <div className="max-w-4xl mx-auto relative">
+        <div className="absolute bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-slate-50 dark:from-black via-slate-50/90 dark:via-black to-transparent transition-colors z-20 pointer-events-none">
+          <div className="max-w-4xl mx-auto relative pointer-events-auto">
             <div className="relative group">
-              <div className="absolute -inset-1 bg-gradient-to-r from-indigo-500 to-purple-500 rounded-2xl blur opacity-10 group-focus-within:opacity-25 transition duration-500" />
+              <div className="absolute -inset-1 bg-gradient-to-r from-indigo-500 to-purple-500 rounded-2xl blur opacity-10 group-focus-within:opacity-25 transition duration-500 pointer-events-none" />
               <textarea
                 value={input}
-                onChange={(e) => setInput(e.target.value)}
+                onChange={(e) => {
+                  console.log('Playground onChange fired:', e.target.value);
+                  setInput(e.target.value);
+                }}
                 onKeyDown={(e) => {
+                  console.log('Playground onKeyDown fired:', e.key);
                   if (e.key === 'Enter' && !e.shiftKey) {
                     e.preventDefault();
                     handleSend();
                   }
                 }}
+                onFocus={() => console.log('Playground textarea focused')}
+                onClick={() => console.log('Playground textarea clicked')}
                 placeholder={`Type your prompt for ${selectedModel.name}...`}
-                className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl pl-5 pr-16 py-4 text-sm focus:outline-none focus:border-indigo-500/50 transition-all shadow-xl dark:shadow-2xl resize-none h-[64px] min-h-[64px] text-slate-900 dark:text-slate-100 placeholder:text-slate-400"
+                className="relative w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl pl-5 pr-16 py-4 text-sm focus:outline-none focus:border-indigo-500/50 transition-all shadow-xl dark:shadow-2xl resize-none h-[64px] min-h-[64px] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 z-10"
               />
-              <button 
+              <button
                 onClick={handleSend}
                 disabled={isLoading || !input.trim()}
-                className="absolute right-3 top-3 p-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-30 rounded-xl transition-all text-white shadow-lg shadow-indigo-600/20 active:scale-95"
+                className="absolute right-3 top-3 p-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-30 rounded-xl transition-all text-white shadow-lg shadow-indigo-600/20 active:scale-95 z-20"
               >
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 10l7-7m0 0l7 7m-7-7v18" /></svg>
               </button>

@@ -120,7 +120,7 @@ export const proxyRoutes: FastifyPluginAsync = async (fastify) => {
         requestBody = {
           model: modelConfig.deployment,
           messages: messages,
-          max_tokens: body.max_tokens || body.max_completion_tokens || 4096,
+          max_tokens: body.max_tokens || body.max_completion_tokens,
           temperature: body.temperature,
           top_p: body.top_p,
         };
@@ -165,13 +165,24 @@ export const proxyRoutes: FastifyPluginAsync = async (fastify) => {
       const latencyMs = Date.now() - startTime;
 
       // Get completion tokens from response
-      const completionTokens = data.usage?.completion_tokens || data.usage?.output_tokens || 0;
-      const totalTokens = data.usage?.total_tokens || (promptTokens + completionTokens);
+      // For reasoning models (GPT-5/o1), Azure returns completion_tokens_details with reasoning_tokens
+      let completionTokens = data.usage?.completion_tokens || data.usage?.output_tokens || 0;
+      const reasoningTokens = data.usage?.completion_tokens_details?.reasoning_tokens || 0;
 
-      // Calculate cost using model-specific pricing
-      const inputCostCents = Math.ceil((promptTokens / 1000) * modelConfig.pricing.input);
-      const outputCostCents = Math.ceil((completionTokens / 1000) * modelConfig.pricing.output);
-      const totalCostCents = inputCostCents + outputCostCents;
+      // Log reasoning tokens if present (for debugging)
+      if (reasoningTokens > 0) {
+        fastify.log.info(`Model ${model} used ${reasoningTokens} reasoning tokens`);
+      }
+
+      // Add reasoning tokens to completion tokens for cost calculation
+      const totalCompletionTokens = completionTokens + reasoningTokens;
+      const totalTokens = data.usage?.total_tokens || (promptTokens + totalCompletionTokens);
+
+      // Calculate cost using model-specific pricing (pricing is in cents per 1k tokens)
+      // Note: reasoning tokens are typically charged at the same rate as output tokens
+      const inputCostCents = (promptTokens / 1000) * modelConfig.pricing.input;
+      const outputCostCents = (totalCompletionTokens / 1000) * modelConfig.pricing.output;
+      const totalCostCents = Math.ceil(inputCostCents + outputCostCents);
 
       // Log usage and update balance (post-paid - allow negative)
       await prisma.$transaction([
@@ -181,7 +192,7 @@ export const proxyRoutes: FastifyPluginAsync = async (fastify) => {
             apiKeyId: keyRecord.id,
             model: model,
             promptTokens,
-            completionTokens,
+            completionTokens: totalCompletionTokens, // Include reasoning tokens
             totalTokens,
             costCents: totalCostCents,
             latencyMs,

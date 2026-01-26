@@ -32,7 +32,7 @@ export const AZURE_MODELS: Record<string, AzureModelConfig> = {
     deployment: 'gpt-4o',
     apiVersion: '2025-01-01-preview',
     type: 'openai',
-    pricing: { input: 0.5, output: 1.5 }, // $0.005/$0.015 per 1k tokens
+    pricing: { input: 0.25, output: 1.0 }, // $0.0025/$0.01 per 1k tokens (OpenRouter pricing)
   },
   'gpt-4o-mini': {
     endpoint: AZURE_OPENAI_ENDPOINT,
@@ -40,7 +40,7 @@ export const AZURE_MODELS: Record<string, AzureModelConfig> = {
     deployment: 'gpt-4o-mini',
     apiVersion: '2025-01-01-preview',
     type: 'openai',
-    pricing: { input: 0.015, output: 0.06 }, // $0.00015/$0.0006 per 1k tokens
+    pricing: { input: 0.015, output: 0.06 }, // $0.00015/$0.0006 per 1k tokens = 0.015/0.06 cents
   },
   'gpt-5': {
     endpoint: AZURE_OPENAI_ENDPOINT,
@@ -48,7 +48,7 @@ export const AZURE_MODELS: Record<string, AzureModelConfig> = {
     deployment: 'gpt-5',
     apiVersion: '2025-01-01-preview',
     type: 'openai',
-    pricing: { input: 1.0, output: 3.0 }, // $0.01/$0.03 per 1k tokens
+    pricing: { input: 0.125, output: 1.0 }, // $0.00125/$0.01 per 1k tokens (OpenRouter pricing)
   },
   'gpt-5-chat': {
     endpoint: AZURE_OPENAI_ENDPOINT,
@@ -56,7 +56,7 @@ export const AZURE_MODELS: Record<string, AzureModelConfig> = {
     deployment: 'gpt-5-chat',
     apiVersion: '2025-01-01-preview',
     type: 'openai',
-    pricing: { input: 1.0, output: 3.0 }, // $0.01/$0.03 per 1k tokens
+    pricing: { input: 0.125, output: 1.0 }, // $0.00125/$0.01 per 1k tokens (OpenRouter pricing)
   },
   'gpt-4.1': {
     endpoint: AZURE_OPENAI_ENDPOINT,
@@ -82,7 +82,7 @@ export const AZURE_MODELS: Record<string, AzureModelConfig> = {
     deployment: 'gpt-5-mini',
     apiVersion: '2025-04-01-preview',
     type: 'openai',
-    pricing: { input: 0.3, output: 1.2 }, // $0.003/$0.012 per 1k tokens
+    pricing: { input: 0.025, output: 0.2 }, // $0.00025/$0.002 per 1k tokens (OpenRouter pricing)
   },
   'gpt-5.1': {
     endpoint: AZURE_AI_FOUNDRY_ENDPOINT,
@@ -126,7 +126,7 @@ export const AZURE_MODELS: Record<string, AzureModelConfig> = {
     deployment: 'grok-3-mini',
     apiVersion: '2024-05-01-preview',
     type: 'xai',
-    pricing: { input: 0.2, output: 0.8 }, // $0.002/$0.008 per 1k tokens
+    pricing: { input: 0.03, output: 0.05 }, // $0.0003/$0.0005 per 1k tokens (OpenRouter pricing)
   },
   'grok-4-fast-reasoning': {
     endpoint: AZURE_AI_FOUNDRY_ENDPOINT,
@@ -134,7 +134,7 @@ export const AZURE_MODELS: Record<string, AzureModelConfig> = {
     deployment: 'grok-4-fast-reasoning',
     apiVersion: '2024-05-01-preview',
     type: 'xai',
-    pricing: { input: 0.5, output: 2.0 }, // $0.005/$0.02 per 1k tokens
+    pricing: { input: 0.02, output: 0.05 }, // $0.0002/$0.0005 per 1k tokens (OpenRouter pricing)
   },
 
   // OpenAI Whisper (Speech-to-text)

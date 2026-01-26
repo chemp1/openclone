@@ -44,6 +44,7 @@ export enum NavigationTab {
   Dashboard = 'dashboard',
   Models = 'models',
   Keys = 'keys',
+  Usage = 'usage',
   Playground = 'playground',
   Docs = 'docs',
   Profile = 'profile',
